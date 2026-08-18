@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>一键数据可视化分析</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --primary: #4f6ef7;
+      --primary-dark: #3a56d4;
+      --text: #1f2430;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --error: #dc2626;
+      --error-bg: #fef2f2;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --ok: #16a34a;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei",
+        "PingFang SC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 40px 20px 80px;
+    }
+
+    header { text-align: center; margin-bottom: 32px; }
+
+    h1 {
+      font-size: 32px;
+      margin: 0 0 8px;
+      letter-spacing: 1px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 15px;
+      margin: 0;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+      margin-bottom: 20px;
+    }
+
+    .field-label {
+      font-weight: 600;
+      margin-bottom: 8px;
+      font-size: 14px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 120px;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 14px;
+      font-family: inherit;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    textarea:focus { border-color: var(--primary); }
+
+    .hint { color: var(--muted); font-size: 13px; margin-top: 6px; }
+
+    .upload-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .upload-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 16px;
+      border: 1px dashed var(--primary);
+      color: var(--primary);
+      background: #f0f3ff;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 14px;
+      transition: background 0.15s;
+    }
+
+    .upload-btn:hover { background: #e3e9ff; }
+
+    #fileList {
+      list-style: none;
+      margin: 12px 0 0;
+      padding: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    #fileList li {
+      background: #eef2ff;
+      color: #3730a3;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #fileList .remove {
+      cursor: pointer;
+      color: #6b7280;
+      font-weight: 700;
+    }
+
+    .actions { display: flex; gap: 12px; margin-top: 20px; }
+
+    button.primary {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 12px 28px;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    button.primary:hover { background: var(--primary-dark); }
+    button.primary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .message {
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 14px;
+      margin-bottom: 16px;
+      display: none;
+    }
+
+    .message.error { background: var(--error-bg); color: var(--error); display: block; }
+    .message.warn { background: var(--warn-bg); color: var(--warn); display: block; }
+
+    .result-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .result-header h2 { font-size: 16px; margin: 0; }
+
+    .result-actions { display: flex; gap: 8px; }
+
+    button.ghost {
+      background: #fff;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    button.ghost:hover { background: #f3f4f6; }
+
+    pre {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 18px;
+      border-radius: 10px;
+      overflow: auto;
+      font-size: 13px;
+      font-family: "SFMono-Regular", Consolas, "Courier New", monospace;
+      line-height: 1.5;
+      max-height: 520px;
+      margin: 0;
+      white-space: pre;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>一键数据可视化分析</h1>
+      <p class="subtitle">上传 CSV / Excel 表格或图片，自动生成一份可运行的 Python 分析脚本</p>
+    </header>
+
+    <div class="card">
+      <div class="field-label">输入数据</div>
+      <textarea id="textInput" placeholder="可在此粘贴表格数据（CSV 格式，例如带表头、用逗号或 Tab 分隔的多行数据）。"></textarea>
+      <p class="hint">提示：输入与统计数据无关的内容将无法生成脚本。</p>
+
+      <div class="upload-row">
+        <label class="upload-btn">
+          <input type="file" id="fileInput" multiple hidden
+            accept=".csv,.tsv,.txt,.xlsx,.xls,.png,.jpg,.jpeg,.bmp,.gif,.webp" />
+          <span>选择文件</span>
+        </label>
+        <span class="hint">支持 CSV / TSV / TXT / Excel 表格，以及 PNG / JPG 等图片</span>
+      </div>
+
+      <ul id="fileList"></ul>
+
+      <div class="actions">
+        <button class="primary" id="analyzeBtn">开始分析</button>
+      </div>
+    </div>
+
+    <div class="message" id="message"></div>
+
+    <div class="card" id="resultCard" style="display:none;">
+      <div class="result-header">
+        <h2>生成的 Python 分析脚本</h2>
+        <div class="result-actions">
+          <button class="ghost" id="copyBtn">复制</button>
+          <button class="ghost" id="downloadBtn">下载 .py</button>
+        </div>
+      </div>
+      <pre id="scriptView"></pre>
+    </div>
+  </div>
+
+  <script>
+    const fileInput = document.getElementById("fileInput");
+    const fileList = document.getElementById("fileList");
+    const textInput = document.getElementById("textInput");
+    const analyzeBtn = document.getElementById("analyzeBtn");
+    const message = document.getElementById("message");
+    const resultCard = document.getElementById("resultCard");
+    const scriptView = document.getElementById("scriptView");
+    const copyBtn = document.getElementById("copyBtn");
+    const downloadBtn = document.getElementById("downloadBtn");
+
+    let selectedFiles = []; // 存放 {name, file}
+
+    fileInput.addEventListener("change", () => {
+      for (const f of fileInput.files) {
+        selectedFiles.push({ name: f.name, file: f });
+      }
+      renderFileList();
+      fileInput.value = "";
+    });
+
+    function renderFileList() {
+      fileList.innerHTML = "";
+      selectedFiles.forEach((item, idx) => {
+        const li = document.createElement("li");
+        li.innerHTML = `<span>${escapeHtml(item.name)}</span><span class="remove" data-idx="${idx}">&times;</span>`;
+        li.querySelector(".remove").addEventListener("click", () => {
+          selectedFiles.splice(idx, 1);
+          renderFileList();
+        });
+        fileList.appendChild(li);
+      });
+    }
+
+    function escapeHtml(s) {
+      return s.replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    function showMessage(kind, text) {
+      message.className = "message " + kind;
+      message.textContent = text;
+    }
+
+    function clearMessage() {
+      message.className = "message";
+      message.textContent = "";
+    }
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result.split(",")[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    analyzeBtn.addEventListener("click", async () => {
+      clearMessage();
+      resultCard.style.display = "none";
+
+      const hasText = textInput.value.trim().length > 0;
+      if (!hasText && selectedFiles.length === 0) {
+        showMessage("error", "请先输入数据或选择文件。");
+        return;
+      }
+
+      analyzeBtn.disabled = true;
+      analyzeBtn.textContent = "分析中…";
+
+      try {
+        const files = [];
+        for (const item of selectedFiles) {
+          const content_base64 = await fileToBase64(item.file);
+          files.push({ name: item.name, content_base64 });
+        }
+
+        const resp = await fetch("/analyze", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: textInput.value, files }),
+        });
+
+        const data = await resp.json();
+
+        if (data.error) {
+          showMessage("error", data.error);
+          return;
+        }
+
+        if (data.warnings && data.warnings.length > 0) {
+          showMessage("warn", "部分内容未分析：" + data.warnings.join("；"));
+        }
+
+        scriptView.textContent = data.script;
+        resultCard.style.display = "block";
+      } catch (err) {
+        showMessage("error", "请求失败：" + err.message);
+      } finally {
+        analyzeBtn.disabled = false;
+        analyzeBtn.textContent = "开始分析";
+      }
+    });
+
+    copyBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(scriptView.textContent);
+        copyBtn.textContent = "已复制";
+        setTimeout(() => (copyBtn.textContent = "复制"), 1500);
+      } catch {
+        showMessage("error", "复制失败，请手动选择代码复制。");
+      }
+    });
+
+    downloadBtn.addEventListener("click", () => {
+      const blob = new Blob([scriptView.textContent], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "analysis.py";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  </script>
+</body>
+</html>

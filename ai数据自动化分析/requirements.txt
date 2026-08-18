@@ -1,0 +1,9 @@
+# 一键数据可视化分析 —— 可选依赖
+# 不安装也能运行(CSV / 文本分析使用标准库), 安装后增强 Excel 与图片分析能力。
+
+openpyxl      # 读取 Excel (.xlsx/.xls)
+Pillow        # 读取图片信息(尺寸 / 模式 / 颜色分布)
+
+# 注: 生成的 Python 分析脚本本身需要 pandas 与 matplotlib,
+# 该脚本由你在本地运行时自行安装:
+#   pip install pandas matplotlib Pillow
